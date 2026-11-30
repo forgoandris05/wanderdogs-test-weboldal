@@ -388,3 +388,10 @@ function wdOltasBlokk(wrapperId) {
 
   return false;
 }
+
+// Ajandek napkozi (2026. dec. 31.) - felugro es foglalas
+(function () {
+  var s = document.createElement("script");
+  s.src = "js/ajandek.js?v=20261130";
+  document.body.appendChild(s);
+})();
