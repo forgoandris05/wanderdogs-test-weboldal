@@ -1373,7 +1373,7 @@ function renderNapkoziCalendar() {
     // Kapacitás keresés
     const napAdat = _napkoziNapok.find(n => n.datum === datumStr);
     const foglalt = napAdat ? napAdat.foglalt : 0;
-    const szabad  = napAdat ? napAdat.szabad : 50;
+    const szabad  = napAdat ? napAdat.szabad : (datumStr === '2026-12-31' ? 30 : 50);
     const tele    = szabad <= 0;
     // Ünnepi zárás a weboldalon is (a szerveren ugyanez a lista van, ez tartalék). Csak az adott napokra.
     let zarva = (napAdat ? napAdat.zarva : false) || ['2026-12-24', '2026-12-25', '2027-01-01'].indexOf(datumStr) !== -1;

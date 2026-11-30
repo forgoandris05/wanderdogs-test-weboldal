@@ -70,7 +70,7 @@
     var f = ablak(
       '<div class="aj-ikon">🎁</div>' +
       '<h2 class="aj-cim" id="aj-ablak-cim">AJÁNDÉK: INGYEN NAPKÖZI DECEMBER <span style="white-space:nowrap">31-ÉN</span></h2>' +
-      '<p class="aj-szoveg">Szilveszteri napközi <strong>8:00-14:00</strong>. Minden kutyádnak jár 1 ingyen alkalom, a bérletedből nem vonunk le.</p>' +
+      '<p class="aj-szoveg">Szilveszteri napközi <strong>8:00-14:00</strong>. Minden kutyádnak jár 1 ingyen alkalom, a bérletedből nem vonunk le. A létszám korlátozott.</p>' +
       '<button type="button" class="aj-gomb" id="aj-popup-gomb">Lefoglalom</button>' +
       '<button type="button" class="aj-kesobb" data-aj-bezar>Később</button>');
     try { localStorage.setItem(kulcs, '1'); } catch (e) {}
@@ -88,6 +88,12 @@
     var hely = $('ajandek-doboz');
     if (!hely) return;
     stilus();
+    if (allapot.szabadHely === 0) {
+      hely.innerHTML = '<div class="aj-kartya"><div class="aj-ikon">🎁</div><h2 class="aj-cim">A DECEMBER <span style="white-space:nowrap">31-I</span> AJÁNDÉK NAPKÖZI BETELT</h2>' +
+        '<p class="aj-szoveg" style="margin:0;">Sajnos minden hely elfogyott.</p></div>';
+      hely.style.display = 'block';
+      return;
+    }
     var kutyak = allapot.szabad.map(function (n, i) {
       return '<label class="aj-opcio"><input type="checkbox" class="aj-kutya" data-i="' + i + '" checked> ' + esc(n) + '</label>';
     }).join('');
@@ -103,7 +109,7 @@
       '<div class="aj-kartya">' +
       '<div class="aj-ikon">🎁</div>' +
       '<h2 class="aj-cim">AJÁNDÉK: INGYEN NAPKÖZI DECEMBER <span style="white-space:nowrap">31-ÉN</span> 8:00-14:00</h2>' +
-      '<p class="aj-szoveg" style="margin-bottom:14px;">Kutyánként 1 ingyen alkalom, csak erre a napra. A bérletedből nem vonunk le. Foglalható december 30-án 17:00-ig.</p>' +
+      '<p class="aj-szoveg" style="margin-bottom:14px;">Kutyánként 1 ingyen alkalom, csak erre a napra. A bérletedből nem vonunk le. Foglalható december 30-án 17:00-ig, amíg van hely.</p>' +
       '<button type="button" class="aj-gomb" id="aj-nyit">Lefoglalom december 31-re</button>' +
       '<div class="aj-urlap" id="aj-urlap" style="display:none;">' +
       '<div class="aj-blokk"><span class="aj-felirat">🐶 Melyik kutyád jön?</span>' + kutyak + '</div>' +
@@ -203,11 +209,27 @@
       gomb.disabled = false;
       gomb.textContent = gombFelirat(valasztott());
       hiba(r.error || 'Nem sikerült, kérlek próbáld újra.');
+      // Közben másik eszközön lefoglalta, vagy betelt: ne maradjon kint a régi űrlap
+      if (/már van foglalásod|betelt/.test(r.error || '')) elavult(r.error);
     }).catch(function () {
       gomb.disabled = false;
       gomb.textContent = gombFelirat(valasztott());
       hiba('Hálózati hiba. Mielőtt újrapróbálod, nézd meg, kaptál-e visszaigazoló emailt.');
     });
+  }
+
+  function dobozElrejt() {
+    var h = $('ajandek-doboz');
+    if (h) { h.style.display = 'none'; h.innerHTML = ''; }
+  }
+
+  function elavult(szoveg) {
+    ablak('<div class="aj-ikon">ℹ️</div><h2 class="aj-cim" id="aj-ablak-cim">Frissítettük az adatokat</h2>' +
+      '<p class="aj-szoveg">' + esc(szoveg) + '</p><button type="button" class="aj-gomb" data-aj-bezar>Rendben</button>');
+    dobozElrejt();
+    allapot = null;
+    betolt(false);
+    if (typeof loadNapkoziNapok === 'function') loadNapkoziNapok();
   }
 
   function siker(kutyak, fizetett) {
@@ -219,7 +241,7 @@
       (fizetett ? '<br>A taxi díját megkaptuk.' : '<br>Ingyenes, a bérletedből nem vontunk le.') +
       '<br>Emailben küldtük a visszaigazolást.</p>' +
       '<button type="button" class="aj-gomb" data-aj-bezar>Rendben</button>');
-    if (f && $('ajandek-doboz')) { $('ajandek-doboz').style.display = 'none'; $('ajandek-doboz').innerHTML = ''; }
+    if (f) dobozElrejt();
     allapot = null;
     betolt(false);
     if (typeof loadNapkoziNapok === 'function') loadNapkoziNapok();
@@ -252,7 +274,7 @@
     if (!napkozi || typeof window.nkCalSelect !== 'function' || window.nkCalSelect._aj) return;
     var eredeti = window.nkCalSelect;
     window.nkCalSelect = function (datumStr, el) {
-      if (datumStr === '2026-12-31' && allapot && allapot.szabad.length) {
+      if (datumStr === '2026-12-31' && allapot && allapot.szabad.length && allapot.szabadHely !== 0) {
         var w = $('napkozi-foglal-btn-wrapper');
         if (w) w.style.display = 'none';
         var ido = $('napkozi-ido-valaszto');
@@ -290,7 +312,8 @@
             try { window.history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
           }
         }
-        if (kellFelugro && !felugrobolJott) felugro(user);
+        // Felugró csak annak, aki még semmit nem foglalt le (bármelyik eszközön), és csak ha van hely
+        if (kellFelugro && !felugrobolJott && !(r.foglalt && r.foglalt.length) && r.szabadHely !== 0) felugro(user);
       });
     }).catch(function () { /* az ajándék sosem törheti el az oldalt */ });
   }
