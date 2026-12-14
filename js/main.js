@@ -392,7 +392,7 @@ function wdOltasBlokk(wrapperId) {
 // Hope for Paws 2026 felugro. Az ajandek.js ELOTT fut le (async=false), hogy a ket felugro ne keruljon egymasra
 (function () {
   var s = document.createElement("script");
-  s.src = "js/hope.js?v=20261214";
+  s.src = "js/hope.js?v=20261214b";
   s.async = false;
   document.body.appendChild(s);
 })();
