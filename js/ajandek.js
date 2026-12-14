@@ -313,7 +313,7 @@
           }
         }
         // Felugró csak annak, aki még semmit nem foglalt le (bármelyik eszközön), és csak ha van hely
-        if (kellFelugro && !felugrobolJott && !(r.foglalt && r.foglalt.length) && r.szabadHely !== 0) felugro(user);
+        if (kellFelugro && !felugrobolJott && !(r.foglalt && r.foglalt.length) && r.szabadHely !== 0) (window.wdHopeUtan || function (f) { f(); })(function () { felugro(user); });
       });
     }).catch(function () { /* az ajándék sosem törheti el az oldalt */ });
   }
